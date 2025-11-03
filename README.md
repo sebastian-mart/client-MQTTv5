@@ -57,3 +57,37 @@ sequenceDiagram
     deactivate initiere
     note right of initiere: finalul programuui
 ```
+## Cilcul de viață al firului mqtt și mecansimul keep alive
+Firul mqtt se ocupă de inițierea firelor ce implementeză comportamntul de **client mqtt** după care așteaptă oprirea aplicației (în acest exemplu oprirea este făcută de utilizator)
+``` mermaid 
+sequenceDiagram
+    create participant sesiune_conversatii
+    mqtt_fir_principal ->> sesiune_conversatii: <<creaza>>
+    create participant keep_alive
+    create participant tcp_rcv
+    mqtt_fir_principal ->> tcp_rcv: <<creaza>>
+    mqtt_fir_principal ->> keep_alive: <<creaza>>
+    activate mqtt_fir_principal
+    note right of mqtt_fir_principal: se blocheaza pana la inchiderea aplicatiei
+    keep_alive ->> Server : PINGREQ
+    activate keep_alive
+    note left of keep_alive: asteptare un timp apropiat de keep alive time
+    Server ->> tcp_rcv: PINGRESP
+    deactivate keep_alive
+    keep_alive ->> Server : PINGREQ
+    activate keep_alive
+    note left of keep_alive: asteptare un timp apropiat de keep alive time
+    Server ->> tcp_rcv: PINGRESP
+    aplicatie_fir_principal ->> mqtt_fir_principal: close.relese
+    deactivate mqtt_fir_principal
+    mqtt_fir_principal ->> aplicatie_fir_principal : close_flag = 1
+    mqtt_fir_principal ->> Server: DISCONECT
+    mqtt_fir_principal ->> keep_alive: kill
+    deactivate keep_alive
+    activate aplicatie_fir_principal
+    note right of aplicatie_fir_principal: se atentioneaza utilizatorul
+    deactivate aplicatie_fir_principal
+    mqtt_fir_principal ->> sesiune_conversatii: kill
+    destroy keep_alive
+    destroy sesiune_conversatii
+```
