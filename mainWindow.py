@@ -1,0 +1,29 @@
+from PyQt5.QtWidgets import QMainWindow, QLabel, QWidget, QVBoxLayout, QLineEdit, QPlainTextEdit
+
+
+class MainWindow(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("App")
+        self.setGeometry(600, 250, 800, 500)
+        self.setStyleSheet("background-color: gray;")
+
+
+        self.output = QPlainTextEdit(self)
+        self.output.resize(780, 400)
+        self.output.setStyleSheet("background-color: white")
+        self.output.setReadOnly(True)
+        self.output.move(10,30)
+
+
+        self.user_input = QLineEdit(self)
+        self.user_input.resize(780,30)
+        self.user_input.move(10,450)
+        self.user_input.setStyleSheet("background-color: white")
+        self.user_input.setFocus()
+        self.user_input.returnPressed.connect(self.onEnter)
+
+    def onEnter(self):
+        self.output.appendPlainText(self.user_input.text())
+        self.user_input.clear()
+
