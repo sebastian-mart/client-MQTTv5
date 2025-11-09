@@ -56,7 +56,7 @@ class LoginWindow(QWidget):
             self.username.clear()
             self.password.clear()
             self.lastWill.clear()
-            self.brokerAddress.clear()
+            self.broerAdkdress.clear()
 
     ##functie ce returneaza datele primite la login
     def get_login_data(self):
