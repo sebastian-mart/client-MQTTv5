@@ -1,5 +1,8 @@
 from PyQt5.QtWidgets import QWidget, QLineEdit, QPushButton, QVBoxLayout, QLabel, QCheckBox
+import messageBoxes
+import logging
 
+logger = logging.getLogger(__name__)
 
 class LoginWindow(QWidget):
     def __init__(self):
@@ -25,13 +28,13 @@ class LoginWindow(QWidget):
         self.lastWill = QLineEdit(self)
         self.lastWill.setStyleSheet("background-color: white")
         self.lastWill.setPlaceholderText("lastWill")
-        self.lastWill.returnPressed.connect(self.check_login)
+        self.lastWill.returnPressed.connect(self.connect)
 
         self.cleanSessionCheckBox= QCheckBox("Clean Session",self)
         self.cleanSessionCheckBox.setChecked(False)
 
         self.button = QPushButton("Login")
-        self.button.clicked.connect(self.check_login)
+        self.button.clicked.connect(self.connect)
 
 
 
@@ -47,18 +50,24 @@ class LoginWindow(QWidget):
 
         self.setLayout(layout)
 
-    def check_login(self):
+    """Aici se va face apelul la functia de conectare la server MQTT"""
+    def connect(self):
         if self.brokerAddress.text() and self.password.text() and self.lastWill.text() and self.username.text():
-            # apeleaza functia callback din app(handle_login)
-            if hasattr(self, 'on_login_success'):
-                self.on_login_success()
+
+            #TODO logica conectare mqtt
+
+            logger.debug("Conectare Cu succes la server MQTT")
+            # daca,conectarea se face cu succes, se apeleaza functia callback din app(handle_connect_success)
+            if hasattr(self, 'on_login'):
+                self.on_login(self.get_login_data())
         else:
+            messageBoxes.show_warning_messagebox("Toate campurile trebuie completate")
             self.username.clear()
             self.password.clear()
             self.lastWill.clear()
             self.brokerAddress.clear()
 
-    ##functie ce returneaza datele primite la login
+    """functie ce returneaza datele primite la login"""
     def get_login_data(self):
         return {
             'broker': self.brokerAddress.text(),
