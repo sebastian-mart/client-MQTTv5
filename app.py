@@ -14,6 +14,7 @@ class App:
     def run(self):
         self.show_login()
 
+
     """Se ocupa de afisarea primei ferestre de login"""
     def show_login(self):
         self.login_window = LoginWindow()
@@ -30,6 +31,11 @@ class App:
         self.main_window = MainWindow()
         self.main_window.show()
 
+    """Functie ce se ocupa de inchiderea programului"""
+    def handle_close(self,exit_flag):
+        if exit_flag == 1:
+            logger.info("Iesire normala din aplicatie")
+        #TODO alte coduri pentru iesire
 
 
 

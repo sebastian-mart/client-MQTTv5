@@ -33,6 +33,9 @@ class LoginWindow(QWidget):
         self.cleanSessionCheckBox= QCheckBox("Clean Session",self)
         self.cleanSessionCheckBox.setChecked(False)
 
+        self.willRetainCheckBox = QCheckBox("Will retain", self)
+        self.willRetainCheckBox.setChecked(False)
+
         self.button = QPushButton("Login")
         self.button.clicked.connect(self.connect)
 
@@ -45,6 +48,7 @@ class LoginWindow(QWidget):
         layout.addWidget(self.password)
         layout.addWidget(self.lastWill)
         layout.addWidget(self.cleanSessionCheckBox)
+        layout.addWidget(self.willRetainCheckBox)
         layout.addWidget(self.button)
 
 
@@ -65,7 +69,9 @@ class LoginWindow(QWidget):
             self.username.clear()
             self.password.clear()
             self.lastWill.clear()
-            self.broerAdkdress.clear()
+            self.brokerAddress.clear()
+            self.cleanSessionCheckBox.setChecked(False)
+            self.willRetainCheckBox.setChecked(False)
 
     """functie ce returneaza datele primite la login"""
     def get_login_data(self):
@@ -74,5 +80,6 @@ class LoginWindow(QWidget):
             'username': self.username.text(),
             'password': self.password.text(),
             'last_will': self.lastWill.text(),
-            'clean_session': self.cleanSessionCheckBox.isChecked()
+            'clean_session': self.cleanSessionCheckBox.isChecked(),
+            'will_retain': self.willRetainCheckBox.isChecked()
         }
