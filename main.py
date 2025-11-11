@@ -1,7 +1,8 @@
+import multiprocessing
 import sys
 import logging
 from PyQt5.QtWidgets import QApplication
-from app import App
+from app import run
 
 logging.basicConfig(level=logging.DEBUG,
                     format='%(asctime)s: %(name)s - %(levelname)s -> %(message)s',
@@ -12,12 +13,7 @@ logging.basicConfig(level=logging.DEBUG,
 
 logger=logging.getLogger(__name__)
 
-# Press the green button in the gutter to run the script.
 if __name__ == "__main__":
-    app = QApplication(sys.argv)
-
-    application = App()
-    application.run()
-
-    sys.exit(app.exec_())
-# See PyCharm help at https://www.jetbrains.com/help/pycharm/
+    close_event = multiprocessing.Event()
+    app_process = multiprocessing.Process(target=run, args=(close_event, ))
+    app_process.start()

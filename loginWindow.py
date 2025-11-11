@@ -5,8 +5,9 @@ import logging
 logger = logging.getLogger(__name__)
 
 class LoginWindow(QWidget):
-    def __init__(self):
+    def __init__(self,close_event):
         super().__init__()
+        self.close_event = close_event
         self.setWindowTitle("Login")
         self.setGeometry(800, 300, 400, 200)
         self.setStyleSheet("background-color: gray")
@@ -83,3 +84,7 @@ class LoginWindow(QWidget):
             'clean_session': self.cleanSessionCheckBox.isChecked(),
             'will_retain': self.willRetainCheckBox.isChecked()
         }
+
+    def closeEvent(self, event):
+        self.close_event.set()
+        event.accept()
