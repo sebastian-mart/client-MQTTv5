@@ -5,8 +5,9 @@ logger = logging.getLogger(__name__)
 
 
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self,close_event):
         super().__init__()
+        self.close_event = close_event
         self.setWindowTitle("App")
         self.setGeometry(600, 250, 800, 500)
         self.setStyleSheet("background-color: gray;")
@@ -31,8 +32,13 @@ class MainWindow(QMainWindow):
         if command:
             self.output.appendPlainText(command)
             if command == "exit":
-                self.close()
+                self.close_event.set()
 
             #TODO logica de executare a comenzii introduse
 
             self.user_input.clear()
+
+
+    def closeEvent(self, event):
+        self.close_event.set()
+        event.accept()
