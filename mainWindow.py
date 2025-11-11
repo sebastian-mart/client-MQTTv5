@@ -30,6 +30,8 @@ class MainWindow(QMainWindow):
         command = self.user_input.text()
         if command:
             self.output.appendPlainText(command)
+            if command == "exit":
+                self.close()
 
             #TODO logica de executare a comenzii introduse
 
