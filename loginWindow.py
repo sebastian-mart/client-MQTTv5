@@ -17,6 +17,10 @@ class LoginWindow(QWidget):
         self.brokerAddress.setPlaceholderText("Broker Address")
         self.brokerAddress.setStyleSheet("background-color: white")
 
+        self.clientID = QLineEdit(self)
+        self.clientID.setPlaceholderText("Client ID")
+        self.clientID.setStyleSheet("background-color: white")
+
         self.username = QLineEdit(self)
         self.username.setPlaceholderText("Username")
         self.username.setStyleSheet("background-color: white")
@@ -45,6 +49,7 @@ class LoginWindow(QWidget):
         layout = QVBoxLayout()
         layout.addWidget(QLabel("Enter credentials"))
         layout.addWidget(self.brokerAddress)
+        layout.addWidget(self.clientID)
         layout.addWidget(self.username)
         layout.addWidget(self.password)
         layout.addWidget(self.lastWill)
@@ -78,6 +83,7 @@ class LoginWindow(QWidget):
     def get_login_data(self):
         return {
             'broker': self.brokerAddress.text(),
+            'clientID':self.clientID.text(),
             'username': self.username.text(),
             'password': self.password.text(),
             'last_will': self.lastWill.text(),

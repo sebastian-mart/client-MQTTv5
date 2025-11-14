@@ -17,10 +17,10 @@ class Pachet:
     Username : str
     Password : str
     Property : dict
-    def __init__(self,tip = None, dup = None, QoS = None, Retain = None, PachetID = None, \
-                 Session_Clean_Present = None, Keep_Alive = None, Return_Code = None , \
-                 ClientID = None, Topic = None, Message = None, Username = None, Password = None, \
-                 Property = None):
+    def __init__(self,tip:str = None, dup:bool = None, QoS:int = None, Retain:bool = None, PachetID:int = None, \
+                 Session_Clean_Present:bool = None, Keep_Alive:int = None, Return_Code:int = None , \
+                 ClientID:str = None, Topic:str = None, Message:str = None, Username:str = None, Password:str = None, \
+                 Property:dict = None):
         self.tip = tip
         self.dup = dup
         self.QoS = QoS
@@ -37,7 +37,9 @@ class Pachet:
         self.Property = Property
 
 
-
+"""encode connect | pachet arguments->tip:CONNECT,qos(will),retain(will),session_clean_present,keepAlive,
+    ClientID,topic,messsage,username,password,property(Recieve Maximum,Session expiry interval,maximum Packet size,
+    Will delay Interval)"""
 def encodeCONNECT(pachet : Pachet) -> bytes:
     variable_header = len(b'MQTT').to_bytes(2, byteorder='big') + b'MQTT'
     variable_header += int(5).to_bytes(1, byteorder='big')
@@ -45,14 +47,14 @@ def encodeCONNECT(pachet : Pachet) -> bytes:
     # username | password | will retain | will QoS | will flag | clean start | reserved
     connect_flags = (1 << 7) | (1 << 6) | (int(pachet.Retain == True) << 5) | (pachet.QoS << 3) | (1 << 2) | (
             int(pachet.Session_Clean_Present == True) << 1) | 0
-    variable_header += connect_flags
+    variable_header += connect_flags.to_bytes(1, byteorder='big')
     variable_header += pachet.Keep_Alive.to_bytes(2, byteorder='big')
 
-    # Receive Maximum
+    # Receive Maximum -- property
     camp_prop = propertyNameToBytes('Receive Maximum')
     camp_prop += int(pachet.Property.get('Receive Maximum')).to_bytes(2, 'big')
 
-    # Session Expiry Interval
+    # Session Expiry Interval -- property
     if pachet.Session_Clean_Present == False:
         camp_prop += propertyNameToBytes('Session Expiry Interval')
         camp_prop += int(pachet.Property.get("Session Expiry Interval")).to_bytes(4, byteorder='big')
@@ -81,10 +83,12 @@ def encodeCONNECT(pachet : Pachet) -> bytes:
     final = (1 << 4).to_bytes(1,'big')
     final += encode_variable_byte_integer(len(variable_header) + len(payload))
     final += (variable_header + payload)
+    return final
 
 def encode_pachet(pachet : Pachet) -> bytes:
     if pachet.tip == 'CONNECT':
-        pass
+        return encodeCONNECT(pachet)
+    return None
 
 
 #Cod luat din standardul MQTT
