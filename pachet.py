@@ -26,13 +26,13 @@ class Pachet:
         self.QoS = QoS
         self.Retain = Retain
         self.PachetID = PachetID
-        self.Sesion_Clean_Present = Session_Clean_Present
+        self.Session_Clean_Present = Session_Clean_Present
         self.Keep_Alive = Keep_Alive
         self.Return_Code = Return_Code
         self.ClientID = ClientID
         self.Topic = Topic
         self.Message = Message
-        self.Usernmae = Username
+        self.Username = Username
         self.Password = Password
         self.Property = Property
 
@@ -44,7 +44,7 @@ def encodeCONNECT(pachet : Pachet) -> bytes:
 
     # username | password | will retain | will QoS | will flag | clean start | reserved
     connect_flags = (1 << 7) | (1 << 6) | (int(pachet.Retain == True) << 5) | (pachet.QoS << 3) | (1 << 2) | (
-                int(pachet.Sesion_Clean_Present == True) << 1) | 0
+            int(pachet.Session_Clean_Present == True) << 1) | 0
     variable_header += connect_flags
     variable_header += pachet.Keep_Alive.to_bytes(2, byteorder='big')
 
@@ -53,7 +53,7 @@ def encodeCONNECT(pachet : Pachet) -> bytes:
     camp_prop += int(pachet.Property.get('Receive Maximum')).to_bytes(2, 'big')
 
     # Session Expiry Interval
-    if pachet.Sesion_Clean_Present == False:
+    if pachet.Session_Clean_Present == False:
         camp_prop += propertyNameToBytes('Session Expiry Interval')
         camp_prop += int(pachet.Property.get("Session Expiry Interval")).to_bytes(4, byteorder='big')
     # Maximum Packet Size
