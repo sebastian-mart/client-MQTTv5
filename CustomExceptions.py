@@ -1,0 +1,6 @@
+class MQTTError(Exception):
+    pass
+class PachetError(MQTTError):
+    pass
+class ConnectionError(MQTTError):
+    pass
