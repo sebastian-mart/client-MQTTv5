@@ -49,7 +49,7 @@ def decode_propertyes(input_bytes : bytes, prop_len : int) -> dict:
         val = None
         prop_len -= 1   #Tip
         if tip in byte_type_properties:
-            val = int.from_bytes(remeaning[1], 'big')
+            val = remeaning[1]
             remeaning = remeaning[2:]
             prop_len -= 1
         if tip in four_byte_integer_properties:

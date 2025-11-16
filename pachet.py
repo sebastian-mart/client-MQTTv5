@@ -8,7 +8,7 @@ class Pachet:
     QoS : int
     Retain : bool
     PachetID : int
-    Sesion_Clean_Present : bool #Clean pentru CONNECT Presant pentru CONNACK
+    Session_Clean_Present : bool #Clean pentru CONNECT Presant pentru CONNACK
     Keep_Alive : int
     Return_Code : int
     ClientID : str
@@ -18,21 +18,21 @@ class Pachet:
     Password : str
     Property : dict
     def __init__(self,tip = None, dup = None, QoS = None, Retain = None, PachetID = None, \
-                 Sesion_Clean_Present = None, Keep_Alive = None, Return_Code = None , \
-                 ClientID = None, Topic = None, Message = None, Usernmae = None, Password = None, \
+                 Session_Clean_Present = None, Keep_Alive = None, Return_Code = None , \
+                 ClientID = None, Topic = None, Message = None, Username = None, Password = None, \
                  Property = None):
         self.tip = tip
         self.dup = dup
         self.QoS = QoS
         self.Retain = Retain
         self.PachetID = PachetID
-        self.Sesion_Clean_Present = Sesion_Clean_Present
+        self.Session_Clean_Present = Session_Clean_Present
         self.Keep_Alive = Keep_Alive
         self.Return_Code = Return_Code
         self.ClientID = ClientID
         self.Topic = Topic
         self.Message = Message
-        self.Usernmae = Usernmae
+        self.Usernmae = Username
         self.Password = Password
         self.Property = Property
 
@@ -44,12 +44,12 @@ def encodeCONNECT(pachet : Pachet) -> bytes:
     variable_header += int(5).to_bytes(1, byteorder='big')  #Protolol level
 
     # flaguri username  password will retain will QoS will flag clean start reserved
-    if pachet.Retain == None or pachet.QoS == None or pachet.Sesion_Clean_Present == None:
+    if pachet.Retain == None or pachet.QoS == None or pachet.Session_Clean_Present == None:
         raise PachetError("Un camp ditre will retain, will QoS sau clean start este None")
     if pachet.QoS > 2 or pachet.QoS < 0:
         raise PachetError("QoS nu este 0 1 sau 2")
     connect_flags = (1 << 7) | (1 << 6) | (int(pachet.Retain == True) << 5) | (pachet.QoS << 3) | (1 << 2) | (
-                int(pachet.Sesion_Clean_Present == True) << 1) | 0
+            int(pachet.Session_Clean_Present == True) << 1) | 0
     variable_header += connect_flags.to_bytes()
     variable_header += pachet.Keep_Alive.to_bytes(2, byteorder='big')
 
@@ -60,7 +60,7 @@ def encodeCONNECT(pachet : Pachet) -> bytes:
     camp_porp += int(pachet.Property.get('Receive Maximum')).to_bytes(2, 'big')
 
     # Session Expiry Interval
-    if pachet.Sesion_Clean_Present == False:
+    if pachet.Session_Clean_Present == False:
         if pachet.Property.get('Session Expiry Interval') == None:
             raise PachetError('Proprietatea Session Expiry Interval lipseste')
         camp_porp += propertyNameToBytes('Session Expiry Interval')
@@ -116,14 +116,14 @@ def decodeCONNACK(byte_input : bytes) -> Pachet:
     #Verficare connect flags
     if remanining[0] >> 1 != 0:
         raise PachetError("Bititi 7-1 din Connect Acknowledge Flags trebuie sa fie 0")
-    pachet.Sesion_Clean_Present = (remanining[0] & 1 == 1)
+    pachet.Session_Clean_Present = (remanining[0] & 1 == 1)
     pachet.Return_Code = remanining[1]
 
     remanining = remanining[2:]
     len_prop = decode_variable_byte_intiger(remanining)
     remanining = remanining[len(encode_variable_byte_intiger(remanining_lenght)):]
     prop = decode_propertyes(remanining[0:len_prop],len_prop)
-    pachet.Property.update(prop)
+    pachet.Property = prop
     remanining = remanining[len_prop:]
     if len(remanining) != 0:
         raise PachetError('Pachet primit formatat gresit')
@@ -166,7 +166,7 @@ if __name__ == '__main__':
         camp_porp += int(p.Property.get('Receive Maximum')).to_bytes(2, 'big')
 
         # Session Expiry Interval
-        if p.Sesion_Clean_Present == False:
+        if p.Session_Clean_Present == False:
             if p.Property.get('Session Expiry Interval') == None:
                 raise PachetError('Proprietatea Session Expiry Interval lipseste')
             camp_porp += propertyNameToBytes('Session Expiry Interval')
