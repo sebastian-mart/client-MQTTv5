@@ -111,7 +111,7 @@ def decodeCONNACK(byte_input : bytes) -> Pachet:
     #Variable Header
     #Verficare connect flags
     if remanining[0] >> 1 != 0:
-        raise PachetError("Bititi 7-1 din Connect Acknowledge Flags trebuie sa fie 0")
+        raise PachetError("Biti 7-1 din Connect Acknowledge Flags trebuie sa fie 0")
     pachet.Session_Clean_Present = (remanining[0] & 1 == 1)
     pachet.Return_Code = remanining[1]
 
@@ -126,10 +126,10 @@ def decodeCONNACK(byte_input : bytes) -> Pachet:
     return pachet
 
 def decode_pachet(byte_input : bytes) -> Pachet:
-    tip = byte_input[1] >> 4
+    tip = byte_input[0] >> 4
     if tip == 2: #CONNACK
         return decodeCONNACK(byte_input)
-    raise PachetError("Tipul " + tip + "nu exista")
+    raise PachetError("Tipul " + str(tip) + "nu exista")
 
 def encode_pachet(pachet : Pachet) -> bytes:
     if pachet.tip == None:
