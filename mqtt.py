@@ -1,0 +1,96 @@
+from collections import namedtuple
+
+import pachet
+from tcp import Tcp
+from pachet import decode_variable_byte_integer
+import property
+
+
+
+
+class MQTT:
+    def __init__(self,host:str,clientID:str):
+        self.clientID = clientID
+        self.tcp = Tcp(host)
+        self.current_packet_bytes:bytes = None
+        self.current_packet_len = None
+        self.packets :pachet= []
+
+    def listen(self):
+        data:bytes=self.tcp.recv(1024)
+        bytes_left=len(data)
+        if self.current_packet_bytes is not None:#daca mai e un pachet ce nu a fost completat din rcv-ul trecut
+            if self.current_packet_len > bytes_left - 2 + len(self.current_packet_bytes):#verific daca lungimea pachetului mqtt e mai mare decat cea a datelor venite
+                self.current_packet_bytes += data
+                bytes_left = 0
+            else:
+                size_snippet_from_tcp = self.current_packet_len+2-len(self.current_packet_bytes)
+                self.current_packet_bytes += data[:size_snippet_from_tcp]
+                data = data.removeprefix(data[:size_snippet_from_tcp])
+                bytes_left = len(data)
+                print(self.current_packet_bytes)
+                self.packets.append(pachet.decode_pachet(self.current_packet_bytes))
+                self.current_packet_len = None
+                self.current_packet_bytes = None
+        while bytes_left>0:
+            self.current_packet_len = decode_variable_byte_integer(data[1:])
+            if self.current_packet_len > bytes_left - 2:
+                self.current_packet_bytes = data
+                bytes_left = 0
+            else:
+                self.current_packet_bytes = data[:self.current_packet_len + 2]
+                data = data.removeprefix(data[:self.current_packet_len+2])
+                bytes_left = len(data)
+                print(self.current_packet_bytes)
+                self.packets.append(pachet.decode_pachet(self.current_packet_bytes))
+                self.current_packet_len = None
+                self.current_packet_bytes = None
+
+    def close(self):
+        self.tcp.close()
+
+    def run(self):
+        pass
+
+    """Continut exemplu, va fi completat mai tarziu"""
+    def connect(self):
+        self.tcp.connect()
+        p = pachet.Pachet(tip='CONNECT', QoS=1, Retain=False, Session_Clean_Present=False, Keep_Alive=10, ClientID=self.clientID,
+                   Username="AnaU", Password='Maria', Topic='Will/AnaU', Message='MM')
+        prop = dict()
+        prop['Session Expiry Interval'] = 10
+        prop['Receive Maximum'] = 10
+        prop['Maximum Packet Size'] = 6000
+        prop['Will Delay Interval'] = 200
+        p.Property = prop
+        b = pachet.encode_pachet(p)
+        self.tcp.send(b)
+        pass
+
+    def disconnect(self):
+        pass
+
+    def publish(self, topic, payload):
+        pass
+
+    def subscribe(self, topic):
+        pass
+
+    def unsubscribe(self, topic):
+        pass
+
+    def puback(self, topic):
+        pass
+
+    def pubrec(self, topic, payload):
+        pass
+
+    def pubrel(self, topic, payload):
+        pass
+
+    def pubcomp(self, topic, payload):
+        pass
+
+    def ping(self):
+        pingreq = pachet.encodePINGREQ()
+        self.tcp.send(pingreq)

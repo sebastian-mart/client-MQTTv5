@@ -1,4 +1,3 @@
-from urllib.parse import to_bytes
 
 from CustomExceptions import PachetError
 property_names = ['Payload Format Indicator',

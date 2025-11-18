@@ -15,7 +15,11 @@ def run(close_event):
             self.login_window = None
             self.main_window = None
             self.user_info = None
-            self.port=1883
+
+
+
+
+
             self.close_event = close_event #flag ce verifica daca programul trebuie inchis
             self.check_timer=QTimer()#timer ce va rula functia de verificare a flag-ului la fiecare 200 ms
             self.check_timer.timeout.connect(self.check_event)
