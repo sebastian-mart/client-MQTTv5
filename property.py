@@ -1,5 +1,6 @@
 
-from CustomExceptions import PachetError
+from CustomExceptions import PachetError, DataTypeError
+
 property_names = ['Payload Format Indicator',
                   'Message Expiry Interval',
                   'Content Type',
@@ -76,7 +77,11 @@ def decode_propertyes(input_bytes : bytes, prop_len : int) -> dict:
 
 #Cod luat din standardul MQTT
 def encode_variable_byte_integer(X : int) -> bytes:
-    #if negative raise
+
+    if X < 0:
+        raise DataTypeERROR
+    if X == 0:
+        return (0).to_bytes(1,'big')
     rezultat = None
     while(X > 0):
         encoded_byte = X % 128

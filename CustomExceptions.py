@@ -4,3 +4,5 @@ class PachetError(MQTTError):
     pass
 class ConnectionError(MQTTError):
     pass
+class DataTypeError(MQTTError):
+    pass

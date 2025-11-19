@@ -4,7 +4,7 @@ from collections import namedtuple
 
 import pachet
 from tcp import Tcp
-from pachet import decode_variable_byte_integer
+from pachet import decode_variable_byte_integer, Pachet
 import property
 import multiprocessing
 
@@ -120,5 +120,5 @@ class MQTT:
                 return
 
     def ping(self):
-        pingreq = pachet.encodePINGREQ()
+        pingreq = pachet.encode_pachet(Pachet(tip='PINGREQ'))
         self.tcp.send(pingreq)
