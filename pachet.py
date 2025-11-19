@@ -1,3 +1,4 @@
+from PyQt5.QtCore import fixed
 
 from CustomExceptions import PachetError
 from property import  propertyNameToBytes, decode_variable_byte_integer, encode_variable_byte_integer, encode_string, decode_propertyes
@@ -104,10 +105,11 @@ def encodeCONNECT(pachet : Pachet) -> bytes:
 
 
 def decodeCONNACK(byte_input : bytes) -> Pachet:
-    pachet = Pachet()
+    pachet = Pachet(tip = 'CONNACK')
     remanining_lenght = decode_variable_byte_integer(byte_input[1:])
     remanining = byte_input[1 + len(encode_variable_byte_integer(remanining_lenght)):]
-
+    if remanining_lenght != len(remanining):
+        raise PachetError('Pachetul nu are dimensiunea corespunzatoare')
     #Variable Header
     #Verficare connect flags
     if remanining[0] >> 1 != 0:
@@ -117,7 +119,7 @@ def decodeCONNACK(byte_input : bytes) -> Pachet:
 
     remanining = remanining[2:]
     len_prop = decode_variable_byte_integer(remanining)
-    remanining = remanining[len(encode_variable_byte_integer(remanining_lenght)):]
+    remanining = remanining[len(encode_variable_byte_integer(len_prop)):]
     prop = decode_propertyes(remanining[0:len_prop],len_prop)
     pachet.Property = prop
     remanining = remanining[len_prop:]
@@ -125,50 +127,86 @@ def decodeCONNACK(byte_input : bytes) -> Pachet:
         raise PachetError('Pachet primit formatat gresit')
     return pachet
 
+
+def encodePUBLISH(pachet : Pachet) -> bytes:
+    if pachet.dup == None or pachet.QoS == None or pachet.Retain == None:
+        raise PachetError('Unul din campurile dup QoS sau Retain sunt None')
+    if pachet.QoS > 2 or pachet.QoS < 0:
+        raise PachetError('QoS trebuie sa fie intre 0 si 2')
+    #type    DUP     QoS    Retain
+    fixed = (3 << 4 | (int(pachet.dup) << 3) | (pachet.QoS << 1) | int(pachet.Retain))
+
+    if pachet.Topic == None:
+        raise PachetError('Campul topic name este None')
+    len_topi_name = len(pachet.Topic).to_bytes(2,'big')
+    topic_name = pachet.Topic.encode('utf-8')
+    variable_header = len_topi_name + topic_name
+    if pachet.QoS > 0 and pachet.PachetID == None:
+        raise PachetError('Lipseste pachetID la publish cu QoS > 0')
+    variable_header += pachet.PachetID.to_bytes(2,'big')
+    variable_header += (0).to_bytes(1,'big') #No properties
+    if pachet.Message == None:
+        raise PachetError('Mesajul are valoarea None')
+    payload = len(pachet.Message).to_bytes(2,'big')
+    payload += pachet.Message.encode('utf-8')
+
+    fixed += encode_variable_byte_integer(len(variable_header) + len(payload))
+    final = fixed + variable_header + payload
+
+
+def decodePUBLISH(byte_input : bytes) -> Pachet:
+    pachet = Pachet('PUBLISH')
+    #Publish flags
+    pachet.dup = (byte_input[0] & (1 << 3)) == 1
+    pachet.QoS = (byte_input[0] & (3 << 1))
+    if pachet.QoS > 2 or pachet.QoS < 0:
+        raise PachetError('QoS trebuie sa fie intre 0 si 2')
+    pachet.Retain = (byte_input[0] & 1) == 1
+    remanining_lenght = decode_variable_byte_integer(byte_input[1:])
+    remanining = byte_input[1 + len(encode_variable_byte_integer(remanining_lenght)):]
+    if remanining_lenght != len(remanining):
+        raise PachetError('Pachetul nu are dimensiunea corespunzatoare')
+    #Variable header
+    len_topic_name = int.from_bytes(remanining[0:2], 'big')
+    topic_name = remanining[2:2+len_topic_name]
+    pachet.Topic = topic_name.decode('utf-8')
+    remanining = remanining[2+len_topic_name:]
+    if pachet.QoS > 0:
+        pachet.PachetID = int.from_bytes(remanining[0:2],'big')
+    len_prop = decode_variable_byte_integer(remanining)
+    remanining = remanining[len(encode_variable_byte_integer(len_prop)):]
+    prop = decode_propertyes(remanining[0:len_prop],len_prop)
+    pachet.Property = prop
+    #Payload
+    remanining = remanining[len_prop:]
+    len_msg = int.from_bytes(remanining[0:2],'big')
+    pachet.Message = remanining[2:2+len_msg].decode('utf-8')
+
+    return pachet
+
+
 def decode_pachet(byte_input : bytes) -> Pachet:
     tip = byte_input[0] >> 4
     if tip == 2: #CONNACK
         return decodeCONNACK(byte_input)
-    raise PachetError("Tipul " + str(tip) + "nu exista")
+    elif tip == 3: #PUBLISH
+        return decodePUBLISH(byte_input)
+    raise PachetError("Tipul " + tip + "nu exista")
 
 def encode_pachet(pachet : Pachet) -> bytes:
     if pachet.tip == None:
         raise PachetError("Tipul are valoarea None")
     if pachet.tip == 'CONNECT':
         return encodeCONNECT(pachet)
+    if pachet.tip == 'PUBLISH':
+        return encodePUBLISH(pachet)
     raise PachetError("Tipul " + pachet.tip + " nu este corect")
 
 if __name__ == '__main__':
-        p = Pachet(tip = 'CONNECT', QoS = 1, Retain = False, Session_Clean_Present = False, Keep_Alive = 10, ClientID = "Ama", Username = "AnaU", Password = 'Maria', Topic = 'M', Message = 'MM')
-        prop = dict()
-        prop['Session Expiry Interval'] = 10
-        prop['Receive Maximum'] = 10
-        prop['Maximum Packet Size'] = 6000
-        prop['Will Delay Interval'] = 200
-        p.Property=prop
-        b = encode_pachet(p)
-        remanining = b[1:]
-        remanining_lenght = decode_variable_byte_integer(remanining)
-        print(remanining_lenght)
-        print(len(b))
-        # Recive Maximum
-        if p.Property.get('Receive Maximum') == None:
-            raise PachetError('Proprietatea Receive Maximum lipseste')
-        camp_porp = propertyNameToBytes('Receive Maximum')
-        camp_porp += int(p.Property.get('Receive Maximum')).to_bytes(2, 'big')
-
-        # Session Expiry Interval
-        if p.Session_Clean_Present == False:
-            if p.Property.get('Session Expiry Interval') == None:
-                raise PachetError('Proprietatea Session Expiry Interval lipseste')
-            camp_porp += propertyNameToBytes('Session Expiry Interval')
-            camp_porp += int(p.Property.get("Session Expiry Interval")).to_bytes(4, byteorder='big')
-
-        # Maximum Packet Size
-        if p.Property.get('Maximum Packet Size') == None:
-            raise PachetError('Proprietatea Maximum Packet Size lipseste')
-        camp_porp += propertyNameToBytes('Maximum Packet Size')
-        camp_porp += int(p.Property.get('Maximum Packet Size')).to_bytes(4, 'big')
-
-        print(decode_propertyes(camp_porp,len(camp_porp)))
+    p = Pachet()
+    p.tip = 'PUBLISH'
+    p.QoS = 0
+    p.PachetID = 5
+    p.dup = False
+    p.Retain = False
 
