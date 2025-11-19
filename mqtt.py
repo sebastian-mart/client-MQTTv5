@@ -1,20 +1,24 @@
+import time
 from collections import namedtuple
+
 
 import pachet
 from tcp import Tcp
 from pachet import decode_variable_byte_integer
 import property
+import multiprocessing
 
 
 
 
 class MQTT:
-    def __init__(self,host:str,clientID:str):
+    def __init__(self,host:str,clientID:str,close_event):
         self.clientID = clientID
         self.tcp = Tcp(host)
         self.current_packet_bytes:bytes = None
         self.current_packet_len = None
         self.packets :pachet= []
+        self.close_event=close_event
 
     def listen(self):
         data:bytes=self.tcp.recv(1024)
@@ -46,11 +50,28 @@ class MQTT:
                 self.current_packet_len = None
                 self.current_packet_bytes = None
 
+    def listenParallel(self):
+        while True:
+            self.listen()
+            if self.close_event.is_set():
+                return
+
     def close(self):
         self.tcp.close()
 
     def run(self):
-        pass
+        self.connect()
+        self.listen()
+        if self.packets[0].Return_Code != 0:
+            self.close()
+        listen_proces = multiprocessing.Process(target=self.listenParallel)
+        ping_proces = multiprocessing.Process(target=self.pingParallel)
+        listen_proces.start()
+        ping_proces.start()
+        listen_proces.join()
+        ping_proces.join()
+        self.close()
+
 
     """Continut exemplu, va fi completat mai tarziu"""
     def connect(self):
@@ -90,6 +111,13 @@ class MQTT:
 
     def pubcomp(self, topic, payload):
         pass
+
+    def pingParallel(self):
+        while True:
+            time.sleep(5)
+            self.ping()
+            if self.close_event.is_set():
+                return
 
     def ping(self):
         pingreq = pachet.encodePINGREQ()
