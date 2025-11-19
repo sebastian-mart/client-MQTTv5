@@ -76,7 +76,7 @@ def decode_propertyes(input_bytes : bytes, prop_len : int) -> dict:
 
 
 #Cod luat din standardul MQTT
-def encode_variable_byte_integer(X : int):
+def encode_variable_byte_integer(X : int) ->:
     #if negative raise
     rezultat = None
     while(X > 0):
@@ -112,3 +112,8 @@ def encode_string(string : str):
 if __name__ == '__main__':
     a = int(12).to_bytes(2,'big')
     print(4 + int.from_bytes(a,'big'))
+    a = encode_variable_byte_integer(129)
+    print(a)
+    a = a + (3).to_bytes(1,'big')
+    print(a)
+    print(decode_variable_byte_integer(a))
