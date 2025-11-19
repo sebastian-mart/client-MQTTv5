@@ -127,6 +127,7 @@ def decodeCONNACK(byte_input : bytes) -> Pachet:
         raise PachetError('Pachet primit formatat gresit')
     return pachet
 
+# PUBLISH
 
 def encodePUBLISH(pachet : Pachet) -> bytes:
     if pachet.dup == None or pachet.QoS == None or pachet.Retain == None:
@@ -134,7 +135,7 @@ def encodePUBLISH(pachet : Pachet) -> bytes:
     if pachet.QoS > 2 or pachet.QoS < 0:
         raise PachetError('QoS trebuie sa fie intre 0 si 2')
     #type    DUP     QoS    Retain
-    fixed = (3 << 4 | (int(pachet.dup) << 3) | (pachet.QoS << 1) | int(pachet.Retain))
+    fixed = (3 << 4 | (int(pachet.dup) << 3) | (pachet.QoS << 1) | int(pachet.Retain)).to_bytes(1,'big')
 
     if pachet.Topic == None:
         raise PachetError('Campul topic name este None')
@@ -155,7 +156,7 @@ def encodePUBLISH(pachet : Pachet) -> bytes:
 
 
 def decodePUBLISH(byte_input : bytes) -> Pachet:
-    pachet = Pachet('PUBLISH')
+    pachet = Pachet(tip='PUBLISH')
     #Publish flags
     pachet.dup = (byte_input[0] & (1 << 3)) == 1
     pachet.QoS = (byte_input[0] & (3 << 1))
@@ -184,6 +185,223 @@ def decodePUBLISH(byte_input : bytes) -> Pachet:
 
     return pachet
 
+#PUBACK
+def encodePUBACK(pachet : Pachet) -> bytes:
+    fixed = (4 << 4).to_bytes(1,'big')
+
+    if pachet.PachetID == None:
+        raise PachetError('Campul PachetID este None')
+    variable_header = pachet.PachetID.to_bytes(2,'big')
+    if pachet.Return_Code == None:
+        raise PachetError('Campul Return Code are valoarea None')
+    variable_header += pachet.Return_Code.to_bytes(1,'big')
+    variable_header += (0).to_bytes(1,'big')  #Nu se trimit proprietati
+    fixed = fixed + encode_variable_byte_integer(len(variable_header)) + variable_header
+    return fixed
+
+def decodePUBACK(byte_input : bytes) -> Pachet:
+    pachet = Pachet(tip='PUBACK')
+    remanining_lenght = decode_variable_byte_integer(byte_input[1:])
+    remanining = byte_input[1 + len(encode_variable_byte_integer(remanining_lenght)):]
+    if remanining_lenght != len(remanining):
+        raise PachetError('Pachetul nu are dimensiunea corespunzatoare')
+    pachet.PachetID = int.from_bytes(remanining[0:2],'big')
+    if remanining_lenght == 2:
+        pachet.Return_Code = 0
+    else:
+        remanining = remanining[2:]
+        pachet.Return_Code=remanining[0]
+    if remanining_lenght < 4:
+        pass
+    else:
+        remanining = remanining[1:]
+        len_prop = decode_variable_byte_integer(remanining)
+        remanining = remanining[len(encode_variable_byte_integer(len_prop)):]
+        pachet.Property = decode_propertyes(remanining[0:len_prop], len_prop)
+    return pachet
+
+#PUBREC
+def encodePUBREC(pachet : Pachet) -> bytes:
+    fixed = (5 << 4).to_bytes(1,'big')
+
+    if pachet.PachetID == None:
+        raise PachetError('Campul PachetID este None')
+    variable_header = pachet.PachetID.to_bytes(2,'big')
+    if pachet.Return_Code == None:
+        raise PachetError('Campul Return Code are valoarea None')
+    variable_header += pachet.Return_Code.to_bytes(1,'big')
+    variable_header += (0).to_bytes(1,'big')  #Nu se trimit proprietati
+    fixed = fixed + encode_variable_byte_integer(len(variable_header)) + variable_header
+    return fixed
+
+def decodePUBREC(byte_input : bytes) -> Pachet:
+    pachet = Pachet(tip='PUBREC')
+    remanining_lenght = decode_variable_byte_integer(byte_input[1:])
+    remanining = byte_input[1 + len(encode_variable_byte_integer(remanining_lenght)):]
+    if remanining_lenght != len(remanining):
+        raise PachetError('Pachetul nu are dimensiunea corespunzatoare')
+    pachet.PachetID = int.from_bytes(remanining[0:2],'big')
+    if remanining_lenght == 2:
+        pachet.Return_Code = 0
+    else:
+        remanining = remanining[2:]
+        pachet.Return_Code=remanining[0]
+    if remanining_lenght < 4:
+        pass
+    else:
+        remanining = remanining[1:]
+        len_prop = decode_variable_byte_integer(remanining)
+        remanining = remanining[len(encode_variable_byte_integer(len_prop)):]
+        pachet.Property = decode_propertyes(remanining[0:len_prop], len_prop)
+    return pachet
+
+#PUBREL
+def encodePUBREL(pachet : Pachet) -> bytes:
+    fixed = (6 << 4 | 2).to_bytes(1,'big')
+    if pachet.PachetID == None:
+        raise PachetError('Campul PachetID este None')
+    variable_header = pachet.PachetID.to_bytes(2,'big')
+    if pachet.Return_Code == None:
+        raise PachetError('Campul Return Code are valoarea None')
+    variable_header += pachet.Return_Code.to_bytes(1,'big')
+    variable_header += (0).to_bytes(1,'big')  #Nu se trimit proprietati
+    fixed = fixed + encode_variable_byte_integer(len(variable_header)) + variable_header
+    return fixed
+
+def decodePUBREL(byte_input : bytes) -> Pachet:
+    pachet = Pachet(tip='PUBREL')
+    remanining_lenght = decode_variable_byte_integer(byte_input[1:])
+    remanining = byte_input[1 + len(encode_variable_byte_integer(remanining_lenght)):]
+    if remanining_lenght != len(remanining):
+        raise PachetError('Pachetul nu are dimensiunea corespunzatoare')
+    pachet.PachetID = int.from_bytes(remanining[0:2],'big')
+    if remanining_lenght == 2:
+        pachet.Return_Code = 0
+    else:
+        remanining = remanining[2:]
+        pachet.Return_Code=remanining[0]
+    if remanining_lenght < 4:
+        pass
+    else:
+        remanining = remanining[1:]
+        len_prop = decode_variable_byte_integer(remanining)
+        remanining = remanining[len(encode_variable_byte_integer(len_prop)):]
+        pachet.Property = decode_propertyes(remanining[0:len_prop], len_prop)
+    return pachet
+
+#PUBCOMP
+def encodePUBCOMP(pachet : Pachet) -> bytes:
+    fixed = (7 << 4).to_bytes(1,'big')
+    if pachet.PachetID == None:
+        raise PachetError('Campul PachetID este None')
+    variable_header = pachet.PachetID.to_bytes(2,'big')
+    if pachet.Return_Code == None:
+        raise PachetError('Campul Return Code are valoarea None')
+    variable_header += pachet.Return_Code.to_bytes(1,'big')
+    variable_header += (0).to_bytes(1,'big')  #Nu se trimit proprietati
+    fixed = fixed + encode_variable_byte_integer(len(variable_header)) + variable_header
+    return fixed
+
+def decodePUBCOMP(byte_input : bytes) -> Pachet:
+    pachet = Pachet(tip='PUBCOMP')
+    remanining_lenght = decode_variable_byte_integer(byte_input[1:])
+    remanining = byte_input[1 + len(encode_variable_byte_integer(remanining_lenght)):]
+    if remanining_lenght != len(remanining):
+        raise PachetError('Pachetul nu are dimensiunea corespunzatoare')
+    pachet.PachetID = int.from_bytes(remanining[0:2],'big')
+    if remanining_lenght == 2:
+        pachet.Return_Code = 0
+    else:
+        remanining = remanining[2:]
+        pachet.Return_Code=remanining[0]
+    if remanining_lenght < 4:
+        pass
+    else:
+        remanining = remanining[1:]
+        len_prop = decode_variable_byte_integer(remanining)
+        remanining = remanining[len(encode_variable_byte_integer(len_prop)):]
+        pachet.Property = decode_propertyes(remanining[0:len_prop], len_prop)
+    return pachet
+
+#SUBSCRIBE
+def encodeSUBSCRIBE(pachet : Pachet) -> bytes:
+    fixed = (8 << 4 | 2).to_bytes(1,'big')
+    if pachet.PachetID == None:
+        raise PachetError('Campul PachetID este None')
+    variable_header = pachet.PachetID.to_bytes(2,'big')
+    variable_header += (0).to_bytes(1,'big')  #Nu se trimit proprietati
+
+    #Payload
+    if pachet.Topic == None:
+        raise PachetError('Campul Topic este None')
+    payload = encode_string(pachet.Topic)
+    if pachet.QoS == None:
+        raise PachetError("Campul QoS este None")
+    if pachet.QoS < 0 or pachet.QoS > 2:
+        raise PachetError('QoS trebuie sa fie intre 0 si 2')
+    # rezerved     retain handling   maximum QoS
+    payload += (0 | (1 << 4)  |  pachet.QoS).to_bytes(1,'big')
+    fixed += encode_variable_byte_integer(len(variable_header) + len(payload))
+    return fixed + variable_header + payload
+
+#SUBACK
+def decodeSUBACK(byte_input : bytes) -> Pachet:
+    pachet = Pachet(tip='SUBACK')
+    remanining_lenght = decode_variable_byte_integer(byte_input[1:])
+    remanining = byte_input[1 + len(encode_variable_byte_integer(remanining_lenght)):]
+    if remanining_lenght != len(remanining):
+        raise PachetError('Pachetul nu are dimensiunea corespunzatoare')
+    pachet.PachetID = int.from_bytes(remanining[0:2],'big')
+    #Proprietati
+    remanining = remanining[2:]
+    len_prop = decode_variable_byte_integer(remanining)
+    remanining = remanining[len(encode_variable_byte_integer(len_prop)):]
+    pachet.Property = decode_propertyes(remanining[0:len_prop], len_prop)
+
+    #Payload
+    remanining = remanining[len_prop:]
+    pachet.Return_Code = remanining[0]
+    return pachet
+
+#PINGREQ
+def encodePINGREQ(pachet : Pachet) -> bytes:
+    fixed = (12 << 4).to_bytes(1,'big')
+    fixed += (0).to_bytes(1,'big')
+    return fixed
+
+#PINGRESP
+def decodePINGRESP(byte_input : bytes) -> Pachet:
+    pachet = Pachet(tip='PINGRESP')
+    remanining_lenght = decode_variable_byte_integer(byte_input[1:])
+    remanining = byte_input[1 + len(encode_variable_byte_integer(remanining_lenght)):]
+    if remanining_lenght != len(remanining):
+        raise PachetError('Pachetul nu are dimensiunea corespunzatoare')
+    return pachet
+
+#DISCONNECT
+def encodeDISCONNECT(pachet : Pachet) -> bytes:
+    fixed = (14 << 4).to_bytes(1, 'big')
+    fixed += (0).to_bytes(1, 'big')
+
+    if pachet.Return_Code == None:
+        raise PachetError('Campul Return Code este None')
+    variable_header = pachet.Return_Code.to_bytes(1,'big')
+    variable_header += (0).to_bytes(1,'big')  #Nu se trimit proprietati
+    fixed = fixed + encode_variable_byte_integer(len(variable_header))
+    return fixed + variable_header
+
+def decodeDISCONNECT(byte_input : bytes) -> Pachet:
+    pachet = Pachet(tip = 'DISCONNECT')
+    remanining_lenght = decode_variable_byte_integer(byte_input[1:])
+    remanining = byte_input[1 + len(encode_variable_byte_integer(remanining_lenght)):]
+    if remanining_lenght != len(remanining):
+        raise PachetError('Pachetul nu are dimensiunea corespunzatoare')
+    pachet.Return_Code = remanining[0]
+    remanining = remanining[1:]
+    len_prop = decode_variable_byte_integer(remanining)
+    remanining = remanining[len(encode_variable_byte_integer(len_prop)):]
+    pachet.Property = decode_propertyes(remanining[0:len_prop], len_prop)
+    return pachet
 
 def decode_pachet(byte_input : bytes) -> Pachet:
     tip = byte_input[0] >> 4
@@ -191,22 +409,45 @@ def decode_pachet(byte_input : bytes) -> Pachet:
         return decodeCONNACK(byte_input)
     elif tip == 3: #PUBLISH
         return decodePUBLISH(byte_input)
-    raise PachetError("Tipul " + tip + "nu exista")
+    elif tip == 4: #PUBACK
+        return decodePUBACK(byte_input)
+    elif tip == 5: #PUBREC
+        return decodePUBREC(byte_input)
+    elif tip == 6: #PUBREL
+        return decodePUBREL(byte_input)
+    elif tip == 7: #PUBCOMP
+        return decodePUBCOMP(byte_input)
+    elif tip == 9: #SUBACK
+        return decodeSUBACK(byte_input)
+    elif tip == 13: #PINGRESP
+        return decodePINGRESP(byte_input)
+    elif tip == 14: #DISCONNECT
+        return decodeDISCONNECT(byte_input)
+    raise PachetError("Tipul " + str(tip) + "nu exista")
 
 def encode_pachet(pachet : Pachet) -> bytes:
     if pachet.tip == None:
         raise PachetError("Tipul are valoarea None")
     if pachet.tip == 'CONNECT':
         return encodeCONNECT(pachet)
-    if pachet.tip == 'PUBLISH':
+    elif pachet.tip == 'PUBLISH':
         return encodePUBLISH(pachet)
+    elif pachet.tip == 'PUBACK':
+        return encodePUBACK(pachet)
+    elif pachet.tip == 'PUBREC':
+        return encodePUBREC(pachet)
+    elif pachet.tip == 'PUBREL':
+        return encodePUBREL(pachet)
+    elif pachet.tip == 'PUBCOMP':
+        return encodePUBCOMP(pachet)
+    elif pachet.tip == 'SUBSCRIBE':
+        return encodeSUBSCRIBE(pachet)
+    elif pachet.tip == 'PINGREQ':
+        return encodePINGREQ(pachet)
+    elif pachet.tip == 'DISCONNECT':
+        return encodeDISCONNECT(pachet)
     raise PachetError("Tipul " + pachet.tip + " nu este corect")
 
 if __name__ == '__main__':
-    p = Pachet()
-    p.tip = 'PUBLISH'
-    p.QoS = 0
-    p.PachetID = 5
-    p.dup = False
-    p.Retain = False
+    pass
 
