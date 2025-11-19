@@ -86,7 +86,7 @@ Pachet gestionat de modulul sesiune
 # SUBSCRIBE
 Pachet trimis
 * Fixed Header/MQTT Control Packet type: 8
-* Fixed Header/Flags: 0
+* Fixed Header/Flags: 2
 * Variable Header/Packet Identifier [se ocupă modulul sesiune]
 * Payload/Topic Filer [generat de modulul aplicație] {1 topic filter per pachet}
 * Payload/Subscription Options/Maximum QoS [ales de utilizator]
@@ -110,7 +110,7 @@ Primit, nu afectează flow-ul programului
 * Fixed Header/Flags: 0
 # DISCONNECT
 Primirea lui trebuie să activeze mecnismul de oprire
-* Fixed Header/MQTT Control Packet type: 13
+* Fixed Header/MQTT Control Packet type: 14
 * Fixed Header/Flags: 0
 * Variable Header/Reason Code {trecut în log}
 
