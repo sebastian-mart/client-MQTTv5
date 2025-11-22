@@ -41,10 +41,10 @@ def show_critical_messagebox(message:str):
     msg.setIcon(QMessageBox.Critical)
 
     # setting message for Message Box
-    msg.setText("message")
+    msg.setText(message)
 
     # setting Message box window title
-    msg.setWindowTitle("Critical MessageBox")
+    msg.setWindowTitle("Critical")
 
     # declaring buttons on Message Box
     msg.setStandardButtons(QMessageBox.Ok)

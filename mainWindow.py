@@ -24,6 +24,7 @@ class MainWindow(QMainWindow):
         self.user_input.setStyleSheet("background-color: white")
         self.user_input.setFocus()
         self.user_input.returnPressed.connect(self.onExecute)
+        logger.debug("S-a deschis fereastra principala")
 
     """Functie ce se ocupa de preluarea comenzii din textbox si prelucrarea ei"""
 

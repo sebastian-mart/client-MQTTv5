@@ -1,12 +1,15 @@
 from PyQt5.QtWidgets import QWidget, QLineEdit, QPushButton, QVBoxLayout, QLabel, QCheckBox
 import messageBoxes
 import logging
+from mqtt import MQTT
+import re
 
 logger = logging.getLogger(__name__)
 
 class LoginWindow(QWidget):
     def __init__(self,close_event):
         super().__init__()
+        self.mqtt:MQTT= None
         self.close_event = close_event
         self.setWindowTitle("Login")
         self.setGeometry(800, 300, 400, 200)
@@ -62,16 +65,23 @@ class LoginWindow(QWidget):
 
     """Aici se va face apelul la functia de conectare la server MQTT"""
     def connect(self):
-        if self.brokerAddress.text() and self.password.text() and self.lastWill.text() and self.username.text():
-
-            #TODO logica conectare mqtt
-
-            logger.debug("Conectare Cu succes la server MQTT")
-            # daca,conectarea se face cu succes, se apeleaza functia callback din app(handle_connect_success)
-            if hasattr(self, 'on_login'):
-                self.on_login(self.get_login_data())
+        match = bool(re.fullmatch(r"(([a-zA-Z0-9-]+\.){1,3}[a-zA-Z]{1,6})",self.brokerAddress.text()))
+        if match and self.password.text() and self.lastWill.text() and self.username.text() and self.clientID.text():
+            self.mqtt=MQTT(host=self.brokerAddress.text(),clientID=self.clientID.text(),close_event=self.close_event)
+            err = self.mqtt.connect_ext(username=self.username.text(),password=self.password.text(),lastWill=self.lastWill.text(),
+                              willRetain=self.willRetainCheckBox.isChecked(),cleanSession=self.cleanSessionCheckBox.isChecked())
+            logger.debug("conectare cu cod "+str(err))
+            if err != 0:
+                logger.critical("Conectare esuata la server MQTT")
+                self.close_event.set()
+            else:
+                logger.debug("Conectare Cu succes la server MQTT")
+                # daca,conectarea se face cu succes, se apeleaza functia callback din app(handle_connect_success)
+                if hasattr(self, 'on_login'):
+                    self.on_login(self.get_login_data())
         else:
-            messageBoxes.show_warning_messagebox("Toate campurile trebuie completate")
+            messageBoxes.show_warning_messagebox("Toate campurile trebuie completate corect")
+            self.clientID.clear()
             self.username.clear()
             self.password.clear()
             self.lastWill.clear()
@@ -82,13 +92,9 @@ class LoginWindow(QWidget):
     """functie ce returneaza datele primite la login"""
     def get_login_data(self):
         return {
-            'broker': self.brokerAddress.text(),
-            'clientID':self.clientID.text(),
             'username': self.username.text(),
-            'password': self.password.text(),
-            'last_will': self.lastWill.text(),
             'clean_session': self.cleanSessionCheckBox.isChecked(),
-            'will_retain': self.willRetainCheckBox.isChecked()
+            'mqtt': self.mqtt
         }
 
     def closeEvent(self, event):
