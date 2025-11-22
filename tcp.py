@@ -1,5 +1,9 @@
 import socket
+import logging
 
+import messageBoxes
+
+logger = logging.getLogger(__name__)
 
 class Tcp:
     def __init__(self,host:str):
@@ -8,8 +12,25 @@ class Tcp:
         self.s_client =None
 
     def connect(self):
-        self.s_client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        self.s_client.connect((self.host, self.port))
+        try:
+            ip = socket.gethostbyname(self.host)
+        except:
+            logger.critical("Nu exista host:"+str(self.host))
+            messageBoxes.show_critical_messagebox("Nu Exista acest host!")
+            return 1
+        else:
+            try:
+                logger.debug("incearca sa se conecteze la adresa")
+                self.s_client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                self.s_client.settimeout(1)
+                self.s_client.connect((ip, self.port))
+            except:
+                logger.critical("Nu se poate face conexiunea la port!")
+                messageBoxes.show_critical_messagebox("Nu se poate face conexiunea la port!")
+                self.close()
+                return 1
+        self.s_client.settimeout(None)
+        return 0
 
     def send(self,data:bytes):
         self.s_client.send(data)

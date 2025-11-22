@@ -1,7 +1,7 @@
 import time
 from collections import namedtuple
 
-
+import messageBoxes
 import pachet
 from tcp import Tcp
 from pachet import decode_variable_byte_integer, Pachet
@@ -60,10 +60,10 @@ class MQTT:
         self.tcp.close()
 
     def run(self):
-        self.connect()
-        self.listen()
-        if self.packets[0].Return_Code != 0:
-            self.close()
+        # self.connect()
+        # self.listen()
+        # if self.packets[0].Return_Code != 0:
+        #     self.close()
         listen_proces = multiprocessing.Process(target=self.listenParallel)
         ping_proces = multiprocessing.Process(target=self.pingParallel)
         listen_proces.start()
@@ -73,11 +73,13 @@ class MQTT:
         self.close()
 
 
-    """Continut exemplu, va fi completat mai tarziu"""
-    def connect(self):
-        self.tcp.connect()
-        p = pachet.Pachet(tip='CONNECT', QoS=1, Retain=False, Session_Clean_Present=False, Keep_Alive=10, ClientID=self.clientID,
-                   Username="AnaU", Password='Maria', Topic='Will/AnaU', Message='MM')
+
+    def connect(self,username:str,password:str,lastWill:str,willRetain:bool,cleanSession:bool):
+        err = self.tcp.connect()
+        if err:
+            return 1
+        p = pachet.Pachet(tip='CONNECT', QoS=1, Retain=willRetain, Session_Clean_Present=cleanSession, Keep_Alive=10, ClientID=self.clientID,
+                   Username=username, Password=password, Topic='Will/'+username, Message=lastWill)
         prop = dict()
         prop['Session Expiry Interval'] = 10
         prop['Receive Maximum'] = 10
@@ -86,7 +88,22 @@ class MQTT:
         p.Property = prop
         b = pachet.encode_pachet(p)
         self.tcp.send(b)
-        pass
+        return 0
+
+    def connect_ext(self,username:str,password:str,lastWill:str,willRetain:bool,cleanSession:bool):
+        err = self.connect(username,password,lastWill,willRetain,cleanSession)
+        if err:
+            return 1
+        # listen_proc=multiprocessing.Process(target=self.listen)
+        # listen_proc.start()
+        # time.sleep(2)
+        self.listen()
+        if not self.packets or self.packets[0].Return_Code != 0 :
+            print(self.packets[0].Return_Code)
+            messageBoxes.show_critical_messagebox("Conectare esuata!")
+            self.close()
+            return 1
+        return 0
 
     def disconnect(self):
         pass
