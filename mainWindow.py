@@ -1,11 +1,13 @@
 from PyQt5.QtWidgets import QMainWindow, QLabel, QWidget, QVBoxLayout, QLineEdit, QPlainTextEdit
 import logging
 
+from mqtt import MQTT
+
 logger = logging.getLogger(__name__)
 
 
 class MainWindow(QMainWindow):
-    def __init__(self,close_event):
+    def __init__(self,close_event, mqtt_coection : MQTT):
         super().__init__()
         self.close_event = close_event
         self.setWindowTitle("App")
@@ -25,15 +27,16 @@ class MainWindow(QMainWindow):
         self.user_input.setFocus()
         self.user_input.returnPressed.connect(self.onExecute)
 
+        self.mqtt_coection = mqtt_coection
+
     """Functie ce se ocupa de preluarea comenzii din textbox si prelucrarea ei"""
 
     def onExecute(self):
         command = self.user_input.text()
         if command:
-            self.output.appendPlainText(command)
             if command == "exit":
                 self.close_event.set()
-
+            self.mqtt_coection.subscribe(command)
             #TODO logica de executare a comenzii introduse
 
             self.user_input.clear()
