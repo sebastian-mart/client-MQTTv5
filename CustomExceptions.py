@@ -6,3 +6,5 @@ class ConnectionError(MQTTError):
     pass
 class DataTypeError(MQTTError):
     pass
+class NoCONNACKError(MQTTError):
+    pass

@@ -1,10 +1,11 @@
 import time
 from collections import namedtuple
 
-import messageBoxes
+
 import pachet
+from CustomExceptions import NoCONNACKError
 from tcp import Tcp
-from pachet import decode_variable_byte_integer, Pachet
+from pachet import decode_variable_byte_integer, Pachet, decode_pachet
 import property
 import multiprocessing
 
@@ -17,8 +18,9 @@ class MQTT:
         self.tcp = Tcp(host)
         self.current_packet_bytes:bytes = None
         self.current_packet_len = None
-        self.packets :pachet= []
         self.close_event=close_event
+        self.PachetCONNACK = None
+        self.que_to_app = multiprocessing.Queue(10)
 
     def listen(self):
         data:bytes=self.tcp.recv(1024)
@@ -33,7 +35,6 @@ class MQTT:
                 data = data.removeprefix(data[:size_snippet_from_tcp])
                 bytes_left = len(data)
                 print(self.current_packet_bytes)
-                self.packets.append(pachet.decode_pachet(self.current_packet_bytes))
                 self.current_packet_len = None
                 self.current_packet_bytes = None
         while bytes_left>0:
@@ -45,8 +46,12 @@ class MQTT:
                 self.current_packet_bytes = data[:self.current_packet_len + 2]
                 data = data.removeprefix(data[:self.current_packet_len+2])
                 bytes_left = len(data)
-                print(self.current_packet_bytes)
-                self.packets.append(pachet.decode_pachet(self.current_packet_bytes))
+                #print(self.current_packet_bytes)
+                pachet = decode_pachet(self.current_packet_bytes)
+                if pachet.tip == 'CONNACK':
+                    self.PachetCONNACK = pachet
+                else:
+                    multiprocessing.Process(target=self.processing_packets, args=(pachet,)).start()
                 self.current_packet_len = None
                 self.current_packet_bytes = None
 
@@ -60,10 +65,12 @@ class MQTT:
         self.tcp.close()
 
     def run(self):
-        # self.connect()
-        # self.listen()
-        # if self.packets[0].Return_Code != 0:
-        #     self.close()
+        self.connect()
+        try:
+            while self.PachetCONNACK == None:
+                self.listen()
+        except ConnectionError as e:
+            raise NoCONNACKError(e.args)
         listen_proces = multiprocessing.Process(target=self.listenParallel)
         ping_proces = multiprocessing.Process(target=self.pingParallel)
         listen_proces.start()
@@ -72,14 +79,15 @@ class MQTT:
         ping_proces.join()
         self.close()
 
+    def processing_packets(self,pachet : Pachet):
+        print('Din procesare ' + pachet.tip)
+        self.que_to_app.put('Primit ' + pachet.tip)
 
-
-    def connect(self,username:str,password:str,lastWill:str,willRetain:bool,cleanSession:bool):
-        err = self.tcp.connect()
-        if err:
-            return 1
-        p = pachet.Pachet(tip='CONNECT', QoS=1, Retain=willRetain, Session_Clean_Present=cleanSession, Keep_Alive=10, ClientID=self.clientID,
-                   Username=username, Password=password, Topic='Will/'+username, Message=lastWill)
+    """Continut exemplu, va fi completat mai tarziu"""
+    def connect(self):
+        self.tcp.connect()
+        p = pachet.Pachet(tip='CONNECT', QoS=1, Retain=False, Session_Clean_Present=False, Keep_Alive=10, ClientID=self.clientID,
+                   Username="AnaU", Password='Maria', Topic='Will/AnaU', Message='MM')
         prop = dict()
         prop['Session Expiry Interval'] = 10
         prop['Receive Maximum'] = 10
@@ -88,22 +96,7 @@ class MQTT:
         p.Property = prop
         b = pachet.encode_pachet(p)
         self.tcp.send(b)
-        return 0
-
-    def connect_ext(self,username:str,password:str,lastWill:str,willRetain:bool,cleanSession:bool):
-        err = self.connect(username,password,lastWill,willRetain,cleanSession)
-        if err:
-            return 1
-        # listen_proc=multiprocessing.Process(target=self.listen)
-        # listen_proc.start()
-        # time.sleep(2)
-        self.listen()
-        if not self.packets or self.packets[0].Return_Code != 0 :
-            print(self.packets[0].Return_Code)
-            messageBoxes.show_critical_messagebox("Conectare esuata!")
-            self.close()
-            return 1
-        return 0
+        pass
 
     def disconnect(self):
         pass
@@ -112,7 +105,7 @@ class MQTT:
         pass
 
     def subscribe(self, topic):
-        pass
+        print("sub la " + topic)
 
     def unsubscribe(self, topic):
         pass
