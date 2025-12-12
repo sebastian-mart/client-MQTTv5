@@ -153,7 +153,7 @@ def encodePUBLISH(pachet : Pachet) -> bytes:
 
     fixed += encode_variable_byte_integer(len(variable_header) + len(payload))
     final = fixed + variable_header + payload
-
+    return final
 
 def decodePUBLISH(byte_input : bytes) -> Pachet:
     pachet = Pachet(tip='PUBLISH')
@@ -172,8 +172,9 @@ def decodePUBLISH(byte_input : bytes) -> Pachet:
     topic_name = remanining[2:2+len_topic_name]
     pachet.Topic = topic_name.decode('utf-8')
     remanining = remanining[2+len_topic_name:]
-    if pachet.QoS > 0:
-        pachet.PachetID = int.from_bytes(remanining[0:2],'big')
+    #Un pachet publish cu qos 0 are ID ul 0
+    pachet.PachetID = int.from_bytes(remanining[0:2],'big')
+    remanining = remanining[2:]
     len_prop = decode_variable_byte_integer(remanining)
     remanining = remanining[len(encode_variable_byte_integer(len_prop)):]
     prop = decode_propertyes(remanining[0:len_prop],len_prop)

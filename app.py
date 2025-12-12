@@ -19,17 +19,18 @@ def run(close_event, mqtt_coection : MQTT):
     class App:
         def __init__(self):
             self.main_window = None
-            self.user_info = None
 
             self.close_event:multiprocessing.Event = close_event  #flag ce verifica daca programul trebuie inchis
             self.check_timer = QTimer()  #timer ce va rula functia de verificare a flag-ului la fiecare 200 ms
             self.check_timer.timeout.connect(self.check_event)
-            self.check_timer.start(200)
+            self.check_timer.start(10)
 
             self.queue_timer = QTimer()  #timer pentru a verifca coada
             self.queue_timer.timeout.connect(self.check_queue)
             self.queue_timer.start(5)
 
+            self.mqtt_concection = mqtt_coection
+            self.username = mqtt_coection.PachetCONNECT.Username
             self.main_window = MainWindow(close_event, mqtt_coection)  # creeaza si arata fereastra principala
             self.main_window.show()
 
@@ -57,6 +58,10 @@ def run(close_event, mqtt_coection : MQTT):
 
             if self.main_window:
                 self.main_window.close()
+
+            "Oprirea modulului mqtt"
+            if self.mqtt_concection:
+                self.mqtt_concection.close_lock.release()
 
 
         """Functie ce verifica daca flagul de inchidere e setat"""

@@ -8,3 +8,5 @@ class DataTypeError(MQTTError):
     pass
 class NoCONNACKError(MQTTError):
     pass
+class SesionError(MQTTError):
+    pass

@@ -34,12 +34,20 @@ class MainWindow(QMainWindow):
 
     def onExecute(self):
         command = self.user_input.text()
+        logger.debug(command)
         if command:
+            components = command.split(' ')
             if command == "exit":
                 self.close_event.set()
-            self.mqtt_coection.subscribe(command)
-            #TODO logica de executare a comenzii introduse
-
+            if components[0] == 'SUB':
+                topic = components[1]
+                self.mqtt_coection.subscribe(topic)
+            if components[0] == 'PUB':
+                topic = components[1]
+                msg = components[2]
+                qos = components[3]
+                logger.debug(components)
+                self.mqtt_coection.publish(topic=topic,payload=msg,qos=qos,retain=False)
             self.user_input.clear()
 
 

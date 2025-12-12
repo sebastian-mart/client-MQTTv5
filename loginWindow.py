@@ -1,4 +1,4 @@
-import multiprocessing.queues
+import multiprocessing
 import sys
 
 from PyQt5.QtWidgets import QWidget, QLineEdit, QPushButton, QVBoxLayout, QLabel, QCheckBox, QApplication
@@ -9,11 +9,11 @@ import re
 
 logger = logging.getLogger(__name__)
 
-def run(login_info : multiprocessing.queues.Queue):
+def run(login_info : multiprocessing.Queue):
     app = QApplication(sys.argv)
 
     class LoginWindow(QWidget):
-        def __init__(self, login_info : multiprocessing.queues.Queue):
+        def __init__(self, login_info : multiprocessing.Queue):
             super().__init__()
             self.setWindowTitle("Login")
             self.setGeometry(800, 300, 400, 200)
@@ -67,6 +67,7 @@ def run(login_info : multiprocessing.queues.Queue):
 
             self.login_info = login_info
 
+
         """Aici se va face apelul la functia de conectare la server MQTT"""
 
         def connect(self):
@@ -99,6 +100,7 @@ def run(login_info : multiprocessing.queues.Queue):
                 'clean_session': self.cleanSessionCheckBox.isChecked(),
                 'will_retain': self.willRetainCheckBox.isChecked()
             }
+
 
     aplication = LoginWindow(login_info)
     aplication.show()

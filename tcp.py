@@ -33,10 +33,16 @@ class Tcp:
         return 0
 
     def send(self,data:bytes):
-        self.s_client.send(data)
+        try:
+            self.s_client.send(data)
+        except socket.error as e:
+            raise ConnectionError('Exceptie la send' + str(e))
 
     def recv(self,size:int):
-        return self.s_client.recv(size)
+        try:
+            return self.s_client.recv(size)
+        except socket.error as e:
+            raise ConnectionError('Exceptie la recv' + str(e))
 
     def close(self):
         self.s_client.close()
