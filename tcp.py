@@ -24,14 +24,14 @@ class Tcp:
             try:
                 logger.debug("incearca sa se conecteze la adresa")
                 self.s_client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                self.s_client.settimeout(1)
+                self.s_client.settimeout(2)
                 self.s_client.connect((ip, self.port))
             except socket.error as e:
                 logger.critical("Nu se poate face conexiunea la port!")
                 # messageBoxes.show_critical_messagebox("Nu se poate face conexiunea la port!")
                 self.close()
                 return 1
-        self.s_client.settimeout(self.timeout)
+        self.s_client.settimeout(self.timeout * 2)
         return 0
 
     def send(self,data:bytes):
@@ -53,7 +53,7 @@ class Tcp:
             raise ConnectionError('Exceptie la recv' + str(e))
         except Exception as ex:
             # messageBoxes.show_critical_messagebox("Conexiune Pierduta")
-            raise ConnectionError('Exceptie la recv' + str(ex))
+            raise ConnectionError('Exceptie neidentificats la recv' + str(ex))
 
     def close(self):
         self.s_client.close()

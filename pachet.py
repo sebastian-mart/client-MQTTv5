@@ -144,7 +144,8 @@ def encodePUBLISH(pachet : Pachet) -> bytes:
     variable_header = len_topi_name + topic_name
     if pachet.QoS > 0 and pachet.PachetID == None:
         raise PachetError('Lipseste pachetID la publish cu QoS > 0')
-    variable_header += pachet.PachetID.to_bytes(2,'big')
+    if pachet.QoS > 0:
+        variable_header += pachet.PachetID.to_bytes(2,'big')
     variable_header += (0).to_bytes(1,'big') #No properties
     if pachet.Message == None:
         raise PachetError('Mesajul are valoarea None')
@@ -172,9 +173,10 @@ def decodePUBLISH(byte_input : bytes) -> Pachet:
     topic_name = remanining[2:2+len_topic_name]
     pachet.Topic = topic_name.decode('utf-8')
     remanining = remanining[2+len_topic_name:]
-    #Un pachet publish cu qos 0 are ID ul 0
-    pachet.PachetID = int.from_bytes(remanining[0:2],'big')
-    remanining = remanining[2:]
+    #Un pachet publish cu qos 0 nu are PACHET ID
+    if pachet.QoS > 0:
+        pachet.PachetID = int.from_bytes(remanining[0:2],'big')
+        remanining = remanining[2:]
     len_prop = decode_variable_byte_integer(remanining)
     remanining = remanining[len(encode_variable_byte_integer(len_prop)):]
     prop = decode_propertyes(remanining[0:len_prop],len_prop)

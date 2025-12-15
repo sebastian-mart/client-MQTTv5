@@ -161,7 +161,7 @@ class MQTT:
             self.que_to_sesiune.put(('trimite',pachetPUBLISH))
 
 
-    def subscribe(self, topic, qos = 2):
+    def subscribe(self, topic, qos = 0):
         pachetSUB = Pachet(tip = 'SUBSCRIBE')
         pachetSUB.Topic = topic
         pachetSUB.QoS = qos
@@ -171,7 +171,7 @@ class MQTT:
 
     def pingParallel(self):
         while True:
-            time.sleep(self.sesiune.Keep_Alive * 0.95)
+            time.sleep(self.sesiune.Keep_Alive * 0.85)
             try:
                 self.ping()
             except MQTTError as m:
