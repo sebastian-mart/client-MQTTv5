@@ -1,13 +1,16 @@
+import re
+
 from PyQt5.QtWidgets import QMainWindow, QLabel, QWidget, QVBoxLayout, QLineEdit, QPlainTextEdit
 import logging
 
+from CustomExceptions import MQTTError
 from mqtt import MQTT
 
 logger = logging.getLogger(__name__)
 
 
 class MainWindow(QMainWindow):
-    def __init__(self,close_event, mqtt_coection : MQTT):
+    def __init__(self, close_event, mqtt_connection : MQTT):
         super().__init__()
         self.close_event = close_event
         self.setWindowTitle("App")
@@ -28,7 +31,7 @@ class MainWindow(QMainWindow):
         self.user_input.returnPressed.connect(self.onExecute)
         logger.debug("S-a deschis fereastra principala")
 
-        self.mqtt_coection = mqtt_coection
+        self.mqtt_connection = mqtt_connection
 
     """Functie ce se ocupa de preluarea comenzii din textbox si prelucrarea ei"""
 
@@ -41,13 +44,21 @@ class MainWindow(QMainWindow):
                 self.close_event.set()
             if components[0] == 'SUB':
                 topic = components[1]
-                self.mqtt_coection.subscribe(topic)
+                self.mqtt_connection.subscribe(topic)
             if components[0] == 'PUB':
-                topic = components[1]
-                msg = components[2]
-                qos = components[3]
-                logger.debug(components)
-                self.mqtt_coection.publish(topic=topic,payload=msg,qos=qos,retain=False)
+                try:
+                    topic = components[1]
+                    msg = components[2]
+                    qos = components[3]
+                    logger.debug(components)
+                    self.mqtt_connection.publish(topic=topic, payload=msg, qos=qos, retain=False)
+                except IndexError as i:
+                    logger.warning("Format gresit mesaj PUB")
+                except MQTTError as m:
+                    logger.error("Eroare la trimitere mesaj "+ str(m))
+                except Exception as e:
+                    logger.error("Eroare neidentificata pt pub "+str(e))
+
             self.user_input.clear()
 
 

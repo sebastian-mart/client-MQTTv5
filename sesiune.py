@@ -22,43 +22,8 @@ class sesiune:
             raise SesionError('Pachetul primit nu este CONNECT')
         self.ClientID = pachet.ClientID
         self.MaximumPachetSize = pachet.Property.get('Maximum Packet Size')
-        self.MaxQoSConv = pachet.Property.get('Recive Maximum')
+        self.MaxQoSConv = pachet.Property.get('Receive Maximum')
         self.Keep_Alive = pachet.Keep_Alive
-    def checkCONNACK(self, pachet : Pachet):
-        if pachet.tip is None or pachet.tip != 'CONNACK':
-            raise SesionError('Pachetul primit nu este CONNACK')
-        logger.debug('Vericare return code connack')
-        if pachet.Return_Code != 0:
-            raise SesionError('CONNACK cu return code ' + str(pachet.Return_Code))
-
-
-        logger.debug('Verificare Recive Maximum connack')
-        maxRcv = pachet.Property.get('Recive Maximum')
-        if maxRcv is not None:
-            if maxRcv == 0:
-                raise SesionError('Pachetul CONNACK contine un ')
-            if self.MaxQoSConv < maxRcv:
-                raise SesionError('Recive Maximum mai mare decat cel trimits')
-            self.MaxQoSConv = maxRcv
-
-        logger.debug('Verificare Maximum QoS')
-        MaxQoS = pachet.Property.get('Maximum QoS')
-        if MaxQoS is not None:
-            self.MaxQoS = MaxQoS
-        else:
-            self.MaxQoS = 2
-
-        logger.debug('Verifcare Maximum Packet Size')
-        maxPachetSize = pachet.Property.get('Maximum Packet Size')
-        if maxPachetSize < self.MaximumPachetSize:
-            self.MaximumPachetSize  = maxPachetSize
-
-        logger.debug('Server Keep Alive')
-        serverKeepAlive = pachet.Property.get('Server Keep Alive')
-        if serverKeepAlive is not None:
-            self.Keep_Alive = serverKeepAlive
-        self.curentQoSConv = 0
-
 
 
     def getPachetID(self) -> int:
@@ -69,6 +34,7 @@ class sesiune:
         self.PacketID.append(i)
         self.lock.release()
         return i
+
     def removePachetID(self, pachet : Pachet):
         self.lock.acquire()
         self.PacketID.remove(pachet.PachetID)
