@@ -75,8 +75,8 @@ def run(close_event,lock):
 
         """Functie ce se ocupa de inchiderea programului"""
         def handle_close(self, exit_flag):
-            if exit_flag == 1:
-                logger.info("Iesire normala din aplicatie")
+
+            logger.info("Iesire normala din aplicatie")
             # TODO alte coduri pentru iesire
 
             if self.main_window:
@@ -87,12 +87,14 @@ def run(close_event,lock):
 
             "Oprirea modulului mqtt"
             if self.mqtt_connection:
+                logger.debug("SUNT IN HANDLE_CLOSE SI APELEZ self.mqtt_connection.close_lock.release()")
                 self.mqtt_connection.close_lock.release()
 
 
         """Functie ce verifica daca flagul de inchidere e setat"""
         def check_event(self):
             if self.close_event.is_set():
+                logger.debug("S-a setat close_event")
                 self.handle_close(1)
 
     application = App()

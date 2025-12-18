@@ -1,5 +1,7 @@
 import re
+from os import close
 
+from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QMainWindow, QLabel, QWidget, QVBoxLayout, QLineEdit, QPlainTextEdit
 import logging
 
@@ -16,6 +18,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("App")
         self.setGeometry(600, 250, 800, 500)
         self.setStyleSheet("background-color: gray;")
+        self.setWindowFlags(Qt.Window | Qt.CustomizeWindowHint | Qt.WindowMinimizeButtonHint | Qt.WindowMaximizeButtonHint)
 
         self.output = QPlainTextEdit(self)
         self.output.resize(780, 400)
@@ -41,7 +44,7 @@ class MainWindow(QMainWindow):
         if command:
             components = command.split(' ')
             if command == "exit":
-                self.close_event.set()
+                self.set_close_event()
             if components[0] == 'SUB':
                 topic = components[1]
                 self.mqtt_connection.subscribe(topic)
@@ -61,7 +64,13 @@ class MainWindow(QMainWindow):
 
             self.user_input.clear()
 
+    def set_close_event(self):
+        self.close_event.set()
+
 
     def closeEvent(self, event):
-        self.close_event.set()
-        event.accept()
+        self.set_close_event()
+        logger.debug("intrat in closeEvent mainwindow")
+        if self.close_event.is_set():
+            logger.debug("close_event este setat")
+            event.accept()
