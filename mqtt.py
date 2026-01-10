@@ -196,32 +196,38 @@ class MQTT:
 
     def sesiuneaParalel(self):
         while True:
-            msg = self.que_to_sesiune.get()
-            if msg[0] == 'trimite':
-                p : Pachet = msg[1]
-                if p.tip == 'SUBSCRIBE':
-                    p.PachetID = self.sesiune.getPachetID()
-                    p.QoS = min(self.sesiune.MaxQoS, p.QoS)
-                    self.sendPachet(p)
-                elif p.QoS == 0:
-                    logger.debug(p.Topic + ' ' + p.Message)
-                    self.sendPachet(p)
-                elif p.QoS == 1:
-                    self.sesiune.sndQoS1(p)
-                elif p.QoS == 2:
-                    self.sesiune.sndQoS2(p)
+            try:
+                msg = self.que_to_sesiune.get()
+                if msg[0] == 'trimite':
+                    p: Pachet = msg[1]
+                    if p.tip == 'SUBSCRIBE':
+                        p.PachetID = self.sesiune.getPachetID()
+                        p.QoS = min(self.sesiune.MaxQoS, p.QoS)
+                        self.sendPachet(p)
+                    elif p.QoS == 0:
+                        logger.debug(p.Topic + ' ' + p.Message)
+                        self.sendPachet(p)
+                    elif p.QoS == 1:
+                        self.sesiune.sndQoS1(p)
+                    elif p.QoS == 2:
+                        self.sesiune.sndQoS2(p)
+
+                if msg[0] == 'primit':
+                    p: Pachet = msg[1]
+                    logger.debug('Primit')
+                    if p.tip == 'SUBACK':
+                        self.sesiune.removePachetID(p)
+                    elif p.tip == 'PUBACK':
+                        self.sesiune.rcvQoS1(p)
+                    # Numai PUBLISH-uri cu qos 2 sunt trimise acestui proces
+                    elif p.tip == 'PUBLISH' or p.tip == 'PUBREC' or p.tip == 'PUBREL' or p.tip == 'PUBCOMP':
+                        self.sesiune.rcvQoS2(p)
+            except MQTTError as m:
+                logger.critical("Programul s-a inchis ca urmare a unei exceptii in pingParallel" + str(m.args[0]))
+                self.close_lock.release()
+                return
 
 
-            if msg[0] == 'primit':
-                p : Pachet = msg[1]
-                logger.debug('Primit')
-                if p.tip == 'SUBACK':
-                    self.sesiune.removePachetID(p)
-                elif p.tip == 'PUBACK':
-                    self.sesiune.rcvQoS1(p)
-                # Numai PUBLISH-uri cu qos 2 sunt trimise acestui proces
-                elif p.tip == 'PUBLISH' or p.tip == 'PUBREC' or p.tip == 'PUBREL' or p.tip == 'PUBCOMP':
-                    self.sesiune.rcvQoS2(p)
 
 
 

@@ -56,7 +56,6 @@ def run(close_event,lock):
             self.login_window.hide()  # ascunde fereastra de login
             self.user_info = user_info
             self.mqtt_connection=user_info['mqtt']
-            # self.mqtt_connection.set_flag=self.handle_set_flag
             self.username=user_info['username']
             self.main_window = MainWindow(close_event,self.mqtt_connection,self.username)  # creeaza si arata fereastra principala
             self.main_window.show()

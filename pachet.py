@@ -89,13 +89,13 @@ def encodeCONNECT(pachet : Pachet) -> bytes:
     payload += encode_string(pachet.Topic)
     if pachet.Message == None:
         raise PachetError("Campul Message este None")
-    payload += encode_string(pachet.Message)
+    payload += len(encode_string(pachet.Message)).to_bytes(2,'big') + encode_string(pachet.Message)
     if pachet.Username == None:
         raise PachetError("Campul Usernmae este None")
     payload += encode_string(pachet.Username)
     if pachet.Password == None:
         raise PachetError("Campul Password este None")
-    payload += encode_string(pachet.Password)
+    payload += len(encode_string(pachet.Password)).to_bytes(2,'big') + encode_string(pachet.Password)
 
     #Construire fixed header si unire cu variable header si payload
     final = (1 << 4).to_bytes(1,'big')    #Tipul pachetului

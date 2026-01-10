@@ -64,7 +64,7 @@ class MainWindow(QMainWindow):
                     qos = 2
                     safe = False  # Daca se foloseste optinuea -s se da subscribe la Will/Username
                     if len(components) >= 4 and '-q' in components:
-                        qos = components[components.index('-q')]
+                        qos = int(components[components.index('-q')+1])
                     if len(components) >= 3 and '-s' in components:
                         self.mqtt_connection.subscribe(topic='Will/' + usr)
                     self.mqtt_connection.subscribe(topic=topic, qos=qos)
