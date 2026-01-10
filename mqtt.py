@@ -122,12 +122,21 @@ class MQTT:
 
     def processing_packets(self,pachet : Pachet):
         print('Din procesare ' + pachet.tip)
-        self.que_to_app.put('Primit ' + pachet.tip)
         if pachet.tip == 'SUBACK':
-            self.que_to_sesiune.put(('primt',pachet))
+            self.que_to_sesiune.put(('primit',pachet))
         if pachet.tip == 'PUBLISH':
             logger.debug(pachet.Message)
             self.que_to_app.put(pachet.Message)
+            if pachet.QoS == 1:
+                pachetPUBACK = Pachet(tip='PUBACK')
+                pachetPUBACK.PachetID = pachet.PachetID
+                pachetPUBACK.Return_Code = 0
+                self.sendPachet(pachetPUBACK)
+            if pachet.QoS == 2:
+                self.que_to_sesiune.put(('primit',pachet))
+        if pachet.tip == 'PUBACK' or pachet.tip == 'PUBREC' or pachet.tip == 'PUBREL' or pachet.tip == 'PUBCOMP':
+            self.que_to_sesiune.put(('primit',pachet))
+
 
     def connect(self,connectPachet : Pachet):
         res = self.tcp.connect()
@@ -161,7 +170,7 @@ class MQTT:
             self.que_to_sesiune.put(('trimite',pachetPUBLISH))
 
 
-    def subscribe(self, topic, qos = 0):
+    def subscribe(self, topic, qos = 2):
         pachetSUB = Pachet(tip = 'SUBSCRIBE')
         pachetSUB.Topic = topic
         pachetSUB.QoS = qos
@@ -199,14 +208,20 @@ class MQTT:
                     self.sendPachet(p)
                 elif p.QoS == 1:
                     self.sesiune.sndQoS1(p)
+                elif p.QoS == 2:
+                    self.sesiune.sndQoS2(p)
 
 
             if msg[0] == 'primit':
                 p : Pachet = msg[1]
+                logger.debug('Primit')
                 if p.tip == 'SUBACK':
                     self.sesiune.removePachetID(p)
-                elif p.QoS == 'PUBACK':
+                elif p.tip == 'PUBACK':
                     self.sesiune.rcvQoS1(p)
+                # Numai PUBLISH-uri cu qos 2 sunt trimise acestui proces
+                elif p.tip == 'PUBLISH' or p.tip == 'PUBREC' or p.tip == 'PUBREL' or p.tip == 'PUBCOMP':
+                    self.sesiune.rcvQoS2(p)
 
 
 
@@ -271,7 +286,7 @@ class MQTT:
         self.PachetCONNECT=Pachet(tip='CONNECT', QoS=qos, Retain=retain, Session_Clean_Present=session_clean_present, Keep_Alive=keep_alive,
                    ClientID=ClientID,
                    Username=Username, Password=password,
-                   Topic='Will/' + topic, Message=message)
+                   Topic='Will/' + Username, Message=message)
         prop = dict()
         prop['Session Expiry Interval'] = 10
         prop['Receive Maximum'] = 10

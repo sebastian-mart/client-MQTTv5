@@ -5,14 +5,19 @@ from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QMainWindow, QLabel, QWidget, QVBoxLayout, QLineEdit, QPlainTextEdit
 import logging
 
+import pcStats
 from CustomExceptions import MQTTError
 from mqtt import MQTT
 
 logger = logging.getLogger(__name__)
 
 
+#Lista parametrilor PC-ului care pot fi trimisi prin pub-uri
+pc_info = ['temp','cpu','ram','swap']
+
+
 class MainWindow(QMainWindow):
-    def __init__(self, close_event, mqtt_connection : MQTT):
+    def __init__(self, close_event, mqtt_connection : MQTT, username):
         super().__init__()
         self.close_event = close_event
         self.setWindowTitle("App")
@@ -36,6 +41,9 @@ class MainWindow(QMainWindow):
 
         self.mqtt_connection = mqtt_connection
 
+        #Petru a fi inclus in topic la trimiterea pub-urilor
+        self.username=username
+
     """Functie ce se ocupa de preluarea comenzii din textbox si prelucrarea ei"""
 
     def onExecute(self):
@@ -45,16 +53,50 @@ class MainWindow(QMainWindow):
             components = command.split(' ')
             if command == "exit":
                 self.set_close_event()
-            if components[0] == 'SUB':
-                topic = components[1]
-                self.mqtt_connection.subscribe(topic)
+            try:
+                if components[0] == 'SUB':
+                    topic = components[1]
+
+                    # topicul este de forma Username/InfoPC
+                    split_topic = topic.split('/')
+                    usr = split_topic[0]
+                    infoPC = split_topic[1]
+                    qos = 2
+                    safe = False  # Daca se foloseste optinuea -s se da subscribe la Will/Username
+                    if len(components) >= 4 and '-q' in components:
+                        qos = components[components.index('-q')]
+                    if len(components) >= 3 and '-s' in components:
+                        self.mqtt_connection.subscribe(topic='Will/' + usr)
+                    self.mqtt_connection.subscribe(topic=topic, qos=qos)
+            except IndexError as i:
+                logger.warning("Format gresit mesaj SUB")
+            except MQTTError as m:
+                logger.error("Eroare la trimitere mesaj "+ str(m))
+            except Exception as e:
+                logger.error("Eroare neidentificata pt sub "+str(e))
+
+
+
             if components[0] == 'PUB':
                 try:
                     topic = components[1]
-                    msg = components[2]
-                    qos = components[3]
+                    qos = components[2]
+                    retain = False
+                    if '-r' in components:
+                        retain = True
                     logger.debug(components)
-                    self.mqtt_connection.publish(topic=topic, payload=msg, qos=qos, retain=False)
+                    if topic in pc_info:
+                        if topic == 'temp':
+                            msg = pcStats.get_cpu_temp()
+                        elif topic == 'cpu':
+                            msg = pcStats.get_cpu_util()
+                        elif topic == 'ram':
+                            msg,_ = pcStats.get_ram_info()
+                        elif topic == 'swap':
+                            msg,_ = pcStats.get_swap_used()
+                        self.mqtt_connection.publish(topic=self.username + '/' +  topic, payload=self.username + ', ' + topic + ': ' + str(msg), qos=qos, retain=retain)
+                    else:
+                        logger.warning("Format gresit mesaj PUB")
                 except IndexError as i:
                     logger.warning("Format gresit mesaj PUB")
                 except MQTTError as m:

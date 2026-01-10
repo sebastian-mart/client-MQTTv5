@@ -58,7 +58,7 @@ def run(close_event,lock):
             self.mqtt_connection=user_info['mqtt']
             # self.mqtt_connection.set_flag=self.handle_set_flag
             self.username=user_info['username']
-            self.main_window = MainWindow(close_event,self.mqtt_connection)  # creeaza si arata fereastra principala
+            self.main_window = MainWindow(close_event,self.mqtt_connection,self.username)  # creeaza si arata fereastra principala
             self.main_window.show()
             self.queue_timer.start(5) #porneste timer pt q de date ce vin spre mainwindow
             self.proces_mqtt = multiprocessing.Process(target=self.mqtt_connection.run)

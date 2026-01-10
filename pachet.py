@@ -160,7 +160,7 @@ def decodePUBLISH(byte_input : bytes) -> Pachet:
     pachet = Pachet(tip='PUBLISH')
     #Publish flags
     pachet.dup = (byte_input[0] & (1 << 3)) == 1
-    pachet.QoS = (byte_input[0] & (3 << 1))
+    pachet.QoS = (byte_input[0] & (3 << 1)) >> 1
     if pachet.QoS > 2 or pachet.QoS < 0:
         raise PachetError('QoS trebuie sa fie intre 0 si 2')
     pachet.Retain = (byte_input[0] & 1) == 1
