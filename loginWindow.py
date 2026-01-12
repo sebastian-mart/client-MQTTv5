@@ -71,7 +71,7 @@ class LoginWindow(QWidget):
         layout.addWidget(self.username)
         layout.addWidget(self.password)
         layout.addWidget(self.lastWill)
-        layout.addWidget(self.cleanSessionCheckBox)
+        # layout.addWidget(self.cleanSessionCheckBox)
         layout.addWidget(self.willRetainCheckBox)
         layout.addWidget(self.button)
 
