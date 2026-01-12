@@ -147,7 +147,12 @@ Menține **interfața grafică** și utilizează modulul mqtt pentru a publica m
 - dacă este prezentă opțiunea *-q* QoS-ul maxim din subscribție este setat la valoarea *QoS* (și este 2 altfel) 
 2. publish InformațiePC  [-r]
 - utilizatorul care publică nu trebuie să își specifice numele în comandă
-- dacă este prezentă opțiunea *-r* mesajul este de tip **retain**
+- dacă este prezentă opțiunea *-r* mesajul este de tip **retain** \
+3. **Informațiile pc** pot fi:
+- temp -> temperatura procesor
+- cpu -> utilizare procesor
+- ram -> ram folosit
+- swap -> swap folosit
 ## Modulul inițializare
 O fereastră unde utilizatorul introduce informațiile de conectare, creează obiectul mqtt și dacă se stabilește conexiunea creează obiectul aplicație, relizează dependența între cele 2 și pornește aplicația
 # Proiectarea firelor de execuție
