@@ -384,7 +384,6 @@ def decodePINGRESP(byte_input : bytes) -> Pachet:
 #DISCONNECT
 def encodeDISCONNECT(pachet : Pachet) -> bytes:
     fixed = (14 << 4).to_bytes(1, 'big')
-    fixed += (0).to_bytes(1, 'big')
 
     if pachet.Return_Code == None:
         raise PachetError('Campul Return Code este None')
