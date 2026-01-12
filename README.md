@@ -1,5 +1,5 @@
 # Conspect al pachetelor MQTT
-Urmează a pachetelor mqtt prin prisma funcționalitățiilor pe care le vom folosi
+Urmează o listă a pachetelor mqtt prin prisma funcționalitățiilor pe care le vom folosi
 # CONNECT
 Trimis către server dupa obținerea informațiilor de autentificare \
 Informații necesare pentru creerea unui pachet connect:
@@ -116,24 +116,21 @@ Primirea lui trebuie să activeze mecnismul de oprire
 
 # Proiectarea Modulelor
 ## Modulul MQTT
-Modulul gestionează conexiunea și comunicarea cu serverul mqtt și oferă o interfață ce permite **modulul aplicație** și utilizatorul să trimită/primească mesaje și să oprescă conexiunea (sau să primescă o notificare dacă se oprește din alte motive) \
+Modulul gestionează conexiunea și comunicarea cu serverul mqtt și oferă o interfață ce permite **modulul aplicație** și utilizatorul să trimită/primească mesaje și să oprescă conexiunea \
 Tratează diverse erori (de conexiune, de formatare pachet) prin activarea **mecanismului de oprie** \
+Extrage **pachetele mqtt** din **fluxul de date** prin utilizarea câmpului **lungimea pachetului** (meota folosirii caracterlor separatoare precum '\n' intră în conflict cu diferitele câmpuri numerice) â
 Modulul MQTT va fi împărțit în mai multe submodule ce preiau din responsabilitățiile modulului mare, este de dorit ca acestea să fie în fișiere diferite pentru lizibilitatea codului (este posibil să apară probleme te tipul importuri ciclice) \ 
 ## Submodulul conexiune TCP
 Un **wrapper** la modulul **socket** pentru a adăuga o serie de funcționalități
 * oferă o **interfață** simplă modulului mqtt
-* extragerea **pachetelor mqtt** din **fluxul de date** prin utilizarea câmpului **lungimea pachetului** (meota folosirii caracterlor separatoare precum '\n' intră în conflict cu diferitele câmpuri numerice)
 * **tratarea excepțiilor** modulului socket pentru activarea **mecanismului de oprie**
 ## Submodulul decodificare/codificare pachet
 Implementează rutinele de codificare și decodificare a pachetelor oeprând cu obiecte de tip **pachet** și activează **mecanismul de oprire** dacă detectează erori de formatare a pachetelor \
-Obiectul **pachet** este un **named tuple** ce conține toate câmpurile pe care un pachet le-ar putea avea și de care aplicația se folosește, acestea fiind doar o selecție din toate câmuprile pe care le oferă standardul mqtt
+Clasa **pachet** conține toate câmpurile pe care un pachet le-ar putea avea și de care aplicația se folosește, acestea fiind doar o selecție din toate câmuprile pe care le oferă standardul mqtt
 ## Submodulul sesiune
 Implementează conceptul de **sesiune** așa cum este definit în standardul mqtt
 * asigură așteptarea și trimiteresa pachetelor de tip acknowledge caracteristic mesajlor cu QoS > 0
 * aisgură unicitatea **Packet Identifier-urilor**
-* salvează sesiunea sau o încarcă în baza de date dacă este cazul
-## Submodulul baza de date
-Modulul manimulează unul sau mai multe fișiere xml ce compun baza de date
 ## Modulul aplicație
 Menține **interfața grafică** și utilizează modulul mqtt pentru a publica mesaje și a se înregistra la **topciuri** ce respectă următoarea structură \
 1. Topicuri de forma **Username/InformațiiPC**
@@ -144,17 +141,17 @@ Menține **interfața grafică** și utilizează modulul mqtt pentru a publica m
 - topicul unde este publicat mesajul will al utilizatorului *Username*
 - metoda prin care se primesc mesajele will este descirsă mai jos
 **Interfața grafică** se prezintă sub forma unei ferstre de tip **chat** unde pot fi văzute mesajele de pe topicurile la care utilizatorul e abonat și un imput de tip **terminal** unde utilizatorul introduce comenzi de forma
-1. subscribe Username/InformațiePC [-s]
+1. subscribe Username/InformațiePC [-s] [-q QoS]
 - nespcificare unui username este considerată o eroare
 - dacă este prezentă opțiunea *-s* se trimite și un pachet de tip SIBSCRIBE la topicul Will/Username pentru a primi mesajul will
+- dacă este prezentă opțiunea *-q* QoS-ul maxim din subscribție este setat la valoarea *QoS* (și este 2 altfel) 
 2. publish InformațiePC  [-r]
 - utilizatorul care publică nu trebuie să își specifice numele în comandă
 - dacă este prezentă opțiunea *-r* mesajul este de tip **retain**
-> Este posibil ca **modulul aplicație** să fie împărțit în submodule asemănător **modulului mqtt**
 ## Modulul inițializare
 O fereastră unde utilizatorul introduce informațiile de conectare, creează obiectul mqtt și dacă se stabilește conexiunea creează obiectul aplicație, relizează dependența între cele 2 și pornește aplicația
 # Proiectarea firelor de execuție
-## Segvența de initiere a programului
+## Secvența de initiere a programului
 ``` mermaid
 sequenceDiagram
     initiere ->> initiere: informatii conectare
