@@ -89,7 +89,7 @@ class LoginWindow(QWidget):
 
                 self.mqtt = MQTT(host=self.brokerAddress.text(), clientID=self.clientID.text(),
                                             close_event=self.close_event, close_lock=self.close_lock)
-                self.mqtt.set_connect_packet(2,False,False,10,self.clientID.text(),self.username.text()
+                self.mqtt.set_connect_packet(2,self.willRetainCheckBox.isChecked(),False,10,self.clientID.text(),self.username.text()
                                              ,self.password.text(),self.username.text(),self.lastWill.text())
 
                 self.mqtt.connect_to_broker()
